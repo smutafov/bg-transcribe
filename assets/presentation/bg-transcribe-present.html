@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From voice to insight</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+/* Dark by design: the whole viewport is the stage, in every host theme. */
+:root{--bg:#0c1631;--fg:#eef2fb;--mut:#a9b6d3;--a:#4cc9f0;--b:#9b8cff;--c:#5eead4;--d:#ffc857;--e:#ff6b81;color-scheme:dark;box-sizing:border-box}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:17px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.sl{position:absolute;left:6vw;top:50%;width:min(33rem,88vw);transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.sl.on{opacity:1;visibility:visible}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 .5em}
+h1{font-size:clamp(2.6rem,7vw,5.2rem)}
+h2{font-size:clamp(1.7rem,3.8vw,2.9rem)}
+p,ul,ol{margin:0 0 .9em;color:var(--mut);max-width:34em}
+ul,ol{padding:0;list-style:none}
+li{margin:0 0 .7em;padding-left:1.4em;position:relative}
+ul li::before{content:"";position:absolute;left:0;top:.62em;width:.62em;height:.62em;border-radius:50%;background:var(--ic,var(--a))}
+ol{counter-reset:i}
+ol li{counter-increment:i;padding-left:2.3em}
+ol li::before{content:counter(i);position:absolute;left:0;top:.05em;width:1.6em;height:1.6em;border-radius:.45em;background:var(--ic);color:#0c1631;font:700 .85em/1.6em "Bricolage Grotesque",sans-serif;text-align:center}
+b{color:var(--fg);font-weight:600}
+.big{color:var(--fg);font-size:1.15em}
+.note{font-size:.9em;border-left:3px solid var(--d);padding-left:.8em}
+#nav{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;gap:.7rem;align-items:center;pointer-events:auto;background:rgba(12,22,49,.7);backdrop-filter:blur(8px);padding:.4rem .6rem;border-radius:2rem}
+#nav button{all:unset;cursor:pointer;color:var(--fg);border-radius:50%;line-height:1}
+#nav button:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+#nav button:disabled{opacity:.3;cursor:default}
+.ar{width:2rem;height:2rem;display:grid;place-items:center;font-size:1.2rem}
+#dots{display:flex;gap:.45rem}
+#dots button{width:.65rem;height:.65rem;background:#5b6a90}
+#dots button.on{background:var(--a);transform:scale(1.35)}
+#n{font-size:.8rem;color:var(--mut);min-width:3.2em;text-align:center}
+@media (max-aspect-ratio:11/10){
+ .sl{left:5vw;right:5vw;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);transform:none;padding:.9rem 1rem .3rem;background:rgba(12,22,49,.66);backdrop-filter:blur(6px);border-radius:1rem}
+ body{font-size:15px}
+ h1{font-size:2.3rem}h2{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="ui">
+<section class="sl" aria-label="Title">
+ <h1>From voice to insight</h1>
+ <p class="big">Turning Bulgarian speech into text, and text into a summary, without a single byte leaving your computer.</p>
+ <p>Two open models, one pipeline, fully local.</p>
+</section>
+<section class="sl" aria-label="The problem">
+ <h2>Hours of Bulgarian audio that nobody has time to hear</h2>
+ <ul style="--ic:var(--e)">
+  <li>Meetings, interviews and lectures pile up faster than anyone can review them.</li>
+  <li>Typing a transcript by hand takes several times the length of the recording.</li>
+  <li>Cloud tools mean uploading private audio, paying per minute and getting uneven Bulgarian.</li>
+ </ul>
+</section>
+<section class="sl" aria-label="The idea">
+ <h2>Two specialists, one pipeline</h2>
+ <ul>
+  <li style="--ic:var(--a)">An audio file, in any format ffmpeg can read.</li>
+  <li style="--ic:var(--b)"><b>bgmasr</b> listens and writes the text.</li>
+  <li style="--ic:var(--c)"><b>BgGPT</b> reads the text and writes the summary.</li>
+  <li style="--ic:var(--d)">You get a transcript, subtitles and a summary.</li>
+ </ul>
+ <p class="note">Everything runs on this computer. The web page is just a local Gradio interface.</p>
+</section>
+<section class="sl" aria-label="Setup">
+ <h2>Setting up takes five steps</h2>
+ <ol>
+  <li style="--ic:var(--a)">Python 3.12 and a virtual environment.</li>
+  <li style="--ic:var(--b)">ffmpeg, to read any audio or video format.</li>
+  <li style="--ic:var(--c)">bgmasr from Hugging Face, with the speaker and language-model extras.</li>
+  <li style="--ic:var(--d)">Ollama, then one <b>ollama pull</b> for BgGPT.</li>
+  <li style="--ic:var(--e)">Gradio for the web page.</li>
+ </ol>
+ <p class="note">Plan for about 20 GB of disk and 16 GB of RAM with the 12B model. If your ffmpeg lacks the soxr resampler, the scripts notice and switch automatically.</p>
+</section>
+<section class="sl" aria-label="Model one">
+ <h2>Model 1: bgmasr turns speech into text</h2>
+ <ul style="--ic:var(--b)">
+  <li>A speech recognition model built for Bulgarian, with punctuation and capital letters in its output.</li>
+  <li>Labels up to four speakers, so an interview reads like a script.</li>
+  <li>Quirk to know: numbers come out as words, and English words in Cyrillic.</li>
+ </ul>
+</section>
+<section class="sl" aria-label="Model two">
+ <h2>Model 2: BgGPT turns text into a summary</h2>
+ <ul style="--ic:var(--c)">
+  <li>A Bulgarian language model from INSAIT, built on Gemma 3, in 4B, 12B and 27B sizes.</li>
+  <li>Runs through Ollama as a 4-bit file; the 12B version needs about 8 GB of memory.</li>
+  <li>Long recordings are cut into chunks of about 2,000 words, each chunk is summarized, then the summaries are summarized.</li>
+  <li>Choose key points, or three to five sentences.</li>
+ </ul>
+</section>
+<section class="sl" aria-label="Demo">
+ <h2>Now let’s watch it work</h2>
+ <p class="big">Upload a recording and press Start. The transcript appears first, the summary right after.</p>
+ <ul style="--ic:var(--d)">
+  <li>Nothing leaves this computer.</li>
+  <li>One command starts everything: <b>./start.command</b></li>
+  <li>It also ships as a pip package and a Docker image.</li>
+ </ul>
+</section>
+</main>
+<nav id="nav" aria-label="Slides">
+ <button id="prev" class="ar" aria-label="Previous slide">&#8592;</button>
+ <div id="dots"></div>
+ <span id="n"></span>
+ <button id="next" class="ar" aria-label="Next slide">&#8594;</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),SL=[...document.querySelectorAll(".sl")],N=SL.length;
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cur=0;
+const dots=$("#dots");
+SL.forEach((_,i)=>{const b=document.createElement("button");b.setAttribute("aria-label","Go to slide "+(i+1));b.onclick=()=>go(i);dots.append(b)});
+function go(i){cur=Math.max(0,Math.min(N-1,i));
+ SL.forEach((s,j)=>s.classList.toggle("on",j==cur));
+ [...dots.children].forEach((d,j)=>d.classList.toggle("on",j==cur));
+ $("#n").textContent=(cur+1)+" / "+N;$("#prev").disabled=!cur;$("#next").disabled=cur==N-1}
+$("#prev").onclick=()=>go(cur-1);$("#next").onclick=()=>go(cur+1);
+addEventListener("keydown",e=>{
+ if(["ArrowRight","PageDown"].includes(e.key)){e.preventDefault();go(cur+1)}
+ else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(cur-1)}
+ else if(e.key=="Home")go(0);else if(e.key=="End")go(N-1)});
+let x0=null;
+addEventListener("touchstart",e=>x0=e.touches[0].clientX,{passive:true});
+addEventListener("touchend",e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)go(cur+(d<0?1:-1));x0=null});
+go(0);
+
+if(!window.THREE)return;
+let R;try{R=new THREE.WebGLRenderer({canvas:$("#c"),antialias:true,alpha:true})}catch(e){return}
+const T=THREE,sc=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,100),W=new T.Group();sc.add(W);
+sc.fog=new T.FogExp2(0x0c1631,.028);
+sc.add(new T.AmbientLight(0xffffff,.6));
+const L=new T.PointLight(0xffffff,1.3);L.position.set(6,7,9);sc.add(L);
+const C={a:0x4cc9f0,b:0x9b8cff,c:0x5eead4,d:0xffc857,e:0xff6b81};
+const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,emissive:c,emissiveIntensity:.35,roughness:.4,metalness:.2},o));
+const box=new T.BoxGeometry(1,1,1),D=new T.Object3D(),col=new T.Color(),col2=new T.Color();
+const ease=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x)),rnd=Math.random;
+const glow=()=>mat(0xffffff,{emissive:0x1b2a55,emissiveIntensity:.8});
+
+const sp=new Float32Array(1500);for(let i=0;i<1500;i++)sp[i]=(rnd()-.5)*60;
+const st=new T.Points(new T.BufferGeometry().setAttribute("position",new T.BufferAttribute(sp,3)),new T.PointsMaterial({size:.07,color:0x9bb8ff,transparent:true,opacity:.6}));
+sc.add(st);
+
+const S=[];
+function add(cam3,tick,build){const g=new T.Group();W.add(g);build(g);S.push({g,tick:t=>tick(t,g),cam:cam3})}
+
+// 0. Voice as a field of bars
+add([0,3.2,11],(t,g)=>{const m=g.userData.m;
+ for(let i=0;i<24;i++)for(let j=0;j<12;j++){
+  const h=.25+1.9*(.5+.5*Math.sin(i*.45+t*2.1+j*.4))*(.6+.4*Math.sin(j*.5+t*.7));
+  D.position.set((i-11.5)*.4,h/2-1.4,(j-5.5)*.4);D.scale.set(.28,h,.28);D.rotation.set(0,0,0);D.updateMatrix();m.setMatrixAt(j*24+i,D.matrix)}
+ m.instanceMatrix.needsUpdate=true;g.rotation.y=Math.sin(t*.2)*.3},
+ g=>{const m=new T.InstancedMesh(box,glow(),288);
+  for(let i=0;i<24;i++)for(let j=0;j<12;j++){col.set(C.a).lerp(col2.set(C.b),i/23);m.setColorAt(j*24+i,col)}
+  g.userData.m=m;g.add(m)});
+
+// 1. The problem: a pile of recordings that keeps growing
+add([0,1.5,12],(t,g)=>{const m=g.userData.m,r=g.userData.r,p=(t*.5)%1;
+ m.count=6+Math.floor((t%7)/7*64);g.rotation.y=t*.25;
+ r.scale.setScalar(1+p*1.5);r.material.opacity=1-p},
+ g=>{const m=new T.InstancedMesh(box,mat(0xffffff,{emissive:0x331a22,emissiveIntensity:.8}),70);
+  for(let i=0;i<70;i++){const y=rnd()*3.5-1.8,s=(1-(y+1.8)/5.5)*2.6;
+   D.position.set((rnd()-.5)*2*s,y,(rnd()-.5)*2*s);D.rotation.set(rnd()*3,rnd()*3,rnd()*3);D.scale.setScalar(.5+rnd()*.4);D.updateMatrix();
+   m.setMatrixAt(i,D.matrix);m.setColorAt(i,col.set(i%2?C.d:C.e))}
+  const r=new T.Mesh(new T.TorusGeometry(2.2,.03,8,80),new T.MeshBasicMaterial({color:C.e,transparent:true}));
+  r.rotation.x=Math.PI/2;r.position.y=-1.8;g.userData={m,r};g.add(m,r)});
+
+// 2. The idea: audio -> bgmasr -> BgGPT -> summary
+const X=[-4,-1.33,1.33,4],NC=[C.a,C.b,C.c,C.d];
+add([0,1,12],(t,g)=>{const u=g.userData;
+ u.nodes.forEach((n,i)=>{n.rotation.y=t*.8+i;n.rotation.x=t*.4;n.scale.setScalar(1+.08*Math.sin(t*3+i))});
+ u.pts.forEach((p,s)=>{const a=p.geometry.attributes.position;
+  for(let k=0;k<70;k++){const f=(k/70+t*.18)%1;a.setXYZ(k,X[s]+(X[s+1]-X[s])*f,Math.sin(k*1.7+t*2)*.28,Math.cos(k*2.3+t*2)*.28)}
+  a.needsUpdate=true})},
+ g=>{const G=[new T.TorusGeometry(.5,.18,16,40),new T.OctahedronGeometry(.75),new T.IcosahedronGeometry(.8,1),box];
+  const nodes=G.map((ge,i)=>{const n=new T.Mesh(ge,mat(NC[i]));n.position.x=X[i];g.add(n);return n});
+  const pts=[0,1,2].map(s=>{const p=new T.Points(new T.BufferGeometry().setAttribute("position",new T.BufferAttribute(new Float32Array(210),3)),new T.PointsMaterial({size:.13,color:NC[s+1]}));g.add(p);return p});
+  g.userData={nodes,pts}});
+
+// 3. Setup: five layers drop into place
+const SC=[C.a,C.b,C.c,C.d,C.e];
+add([0,2.2,12],(t,g)=>{const tt=t%9;
+ g.children.forEach((s,i)=>{const lt=tt-i*.7;s.visible=lt>0;const e=ease(cl(lt/.8));s.position.y=-1.9+i*.72+(1-e)*7});
+ g.rotation.y=.6+Math.sin(t*.3)*.2},
+ g=>SC.forEach(c=>{const s=new T.Mesh(box,mat(c));s.scale.set(5,.55,3);g.add(s)}));
+
+// 4. bgmasr: sound bars turn into lines of text
+const PX=[],PY=[],PW=[],WS=[.5,.9,.6,1.1,.7,.5,.8,1,.6,.7];
+for(let l=0;l<4;l++){let x=0;for(let w=0;w<10;w++){PX.push(x+WS[(w+l*3)%10]/2);PW.push(WS[(w+l*3)%10]);PY.push(1.3-l*.6);x+=WS[(w+l*3)%10]+.15}}
+add([0,.5,11],(t,g)=>{const m=g.userData.m,p=(t%8)/8;
+ const mm=ease(p<.35?0:p<.5?(p-.35)/.15:p<.85?1:1-(p-.85)/.15);
+ for(let i=0;i<40;i++){
+  const h=(.4+Math.abs(Math.sin(i*1.7))*1.6)*(.7+.3*Math.sin(t*3+i*.5));
+  D.position.set((i-19.5)*.2*(1-mm)+(PX[i]-3.7)*mm,PY[i]*mm,0);
+  D.scale.set(.12+(PW[i]-.12)*mm,h+(.16-h)*mm,.12+.04*mm);D.rotation.set(0,0,0);D.updateMatrix();m.setMatrixAt(i,D.matrix)}
+ m.instanceMatrix.needsUpdate=true;g.userData.r.rotation.set(t*.3,t*.2,0)},
+ g=>{const m=new T.InstancedMesh(box,glow(),40);
+  for(let i=0;i<40;i++)m.setColorAt(i,col.set(C.b).lerp(col2.set(C.c),i/39));
+  const r=new T.Mesh(new T.TorusGeometry(3.3,.02,8,100),new T.MeshBasicMaterial({color:C.b,transparent:true,opacity:.6}));
+  g.userData={m,r};g.add(m,r)});
+
+// 5. BgGPT: chunks of text are drawn into the model, a short summary comes out
+add([0,.5,12],(t,g)=>{const u=g.userData;
+ u.chunks.forEach((c,k)=>{const p=(t*.22+k/12)%1,r=3.6*(1-ease(p)),a=k*Math.PI/6+t*.35;
+  c.position.set(-.8+Math.cos(a)*r,Math.sin(a)*r*.8,Math.sin(a*2)*.4);c.scale.setScalar(.45*(1-p*.6));c.rotation.set(t,t*.7,0)});
+ u.core.scale.setScalar(1+.1*Math.sin(t*5));u.core.rotation.y=t*.6;u.halo.rotation.set(t*.3,t*.4,0);
+ u.out.forEach((o,i)=>o.material.emissiveIntensity=.35+.5*Math.max(0,Math.sin(t*3-i*.8)))},
+ g=>{const core=new T.Mesh(new T.IcosahedronGeometry(.9,1),mat(C.c));core.position.x=-.8;
+  const halo=new T.Mesh(new T.IcosahedronGeometry(1.35,1),new T.MeshBasicMaterial({color:C.c,wireframe:true,transparent:true,opacity:.35}));halo.position.x=-.8;
+  const chunks=Array.from({length:12},()=>{const c=new T.Mesh(box,mat(C.b));g.add(c);return c});
+  const out=[1.7,1.2,.8].map((w,i)=>{const o=new T.Mesh(box,mat(C.d));o.scale.set(w,.22,.22);o.position.set(4.4,.6-i*.6,0);g.add(o);return o});
+  g.userData={core,halo,chunks,out};g.add(core,halo)});
+
+// 6. Demo time
+add([0,0,11],(t,g)=>{const u=g.userData;
+ u.k.rotation.set(t*.25,t*.35,0);u.k.scale.setScalar(1+.05*Math.sin(t*2));
+ u.o.forEach((o,i)=>{const a=t*(.7+i*.2)+i*2.1;o.position.set(Math.cos(a)*2.8,Math.sin(a*1.3)*1.2,Math.sin(a)*2.8)});
+ u.s.scale.setScalar(.8+.15*Math.sin(t*4))},
+ g=>{const k=new T.Mesh(new T.TorusKnotGeometry(1.4,.38,120,16),mat(C.a,{wireframe:true,emissiveIntensity:.8}));
+  const s=new T.Mesh(new T.SphereGeometry(.5,24,24),mat(C.d,{emissiveIntensity:.7}));
+  const o=[C.b,C.c,C.e].map(c=>{const m=new T.Mesh(new T.SphereGeometry(.22,16,16),mat(c));g.add(m);return m});
+  g.userData={k,s,o};g.add(k,s)});
+
+const K=S.map(()=>0);let wide=true;
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();wide=w/h>1.1}
+addEventListener("resize",size);size();cam.position.set(0,2,12);
+const clock=new T.Clock();
+(function loop(){requestAnimationFrame(loop);
+ const t=clock.getElapsedTime()*(RM?.25:1),f=RM?1:.07;
+ const tx=wide?3.4:0,ty=wide?0:1.8,ts=wide?1:.62,cp=S[cur].cam;
+ W.position.x+=(tx-W.position.x)*.06;W.position.y+=(ty-W.position.y)*.06;W.scale.setScalar(W.scale.x+(ts-W.scale.x)*.06);
+ cam.position.x+=(cp[0]-cam.position.x)*.04;cam.position.y+=(cp[1]-cam.position.y)*.04;cam.position.z+=(cp[2]-cam.position.z)*.04;cam.lookAt(0,0,0);
+ S.forEach((s,i)=>{K[i]+=((i==cur?1:0)-K[i])*f;s.g.visible=K[i]>.02;if(s.g.visible){s.g.scale.setScalar(Math.max(K[i],.001));s.tick(t)}});
+ st.rotation.y=t*.01;R.render(sc,cam)})();
+})();
+</script>
+</body>
+</html>
