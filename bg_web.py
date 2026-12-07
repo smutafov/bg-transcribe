@@ -95,7 +95,7 @@ with gr.Blocks(title="Български транскрипция и обобщ�
             want_srt = gr.Checkbox(False, label="Запиши и субтитри (.srt)")
             want_summary = gr.Checkbox(True, label="Направи обобщение")
             style = gr.Radio(
-                [("Ключови точки", "bullets"), ("Кратко (3-5 изречения)", "short")],
+                [("Кратко (3-5 изречения)", "short"), ("Ключови точки", "bullets"), ("Експерт в анализа", "master")],
                 value="bullets", label="Стил на обобщението",
             )
             with gr.Accordion("Разширени", open=False):
